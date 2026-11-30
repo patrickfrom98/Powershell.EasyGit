@@ -1,0 +1,43 @@
+name: CD
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pack the module
+        shell: pwsh
+        run: ./build/Package-EasyGit.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EasyGit-nupkg
+          path: artifacts/*.nupkg
+
+  deploy:
+    name: Deploy to PowerShell Gallery
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: EasyGit-nupkg
+          path: artifacts
+
+      - name: Publish the package
+        shell: pwsh
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: ./build/Deploy-EasyGit.ps1

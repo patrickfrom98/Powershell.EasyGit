@@ -1,0 +1,12 @@
+module: EasyGit
+command: Get-FileLevelBranchDiff
+parameters:
+  - name: Source
+    type: String
+    mandatory: true
+  - name: Target
+    type: String
+    mandatory: true
+  - name: File
+    type: String
+    mandatory: true

@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build module
+        shell: pwsh
+        run: ./build/Build-EasyGit.ps1
+
+  test:
+    name: ${{ matrix.suite }} (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        suite: [Unit, Integration, Contract, Regression, Security, Quality]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install test tools
+        shell: pwsh
+        run: ./build/Install-TestTools.ps1 -Suite ${{ matrix.suite }}
+
+      - name: Run ${{ matrix.suite }}
+        shell: pwsh
+        run: ./build/Invoke-TestSuite.ps1 -Suite ${{ matrix.suite }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.suite }}-${{ matrix.os }}
+          path: artifacts/test-results/
+          if-no-files-found: ignore
+
+  mutant:
+    name: Mutant
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install test tools
+        shell: pwsh
+        run: ./build/Install-TestTools.ps1 -Suite Mutant
+
+      - name: Run mutant tests
+        shell: pwsh
+        run: ./build/Invoke-TestSuite.ps1 -Suite Mutant
+
+      - name: Upload mutation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-reports
+          path: reports/
+          if-no-files-found: ignore
+
+  artifact:
+    name: Output artifact
+    needs: [test, mutant]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build module
+        shell: pwsh
+        run: ./build/Build-EasyGit.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EasyGit
+          path: artifacts/EasyGit/

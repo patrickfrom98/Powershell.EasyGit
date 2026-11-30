@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Fortigi/PSMutant/main/schemas/v1/config.schema.json",
+  "mutate": ["EasyGit/Public/Get-FileLevelBranchDiff.ps1"],
+  "tests": {
+    "EasyGit/Public/Get-FileLevelBranchDiff.ps1": ["Tests/Unit/Get-FileLevelBranchDiff.Tests.ps1"]
+  },
+  "sandboxSubtrees": ["EasyGit", "Tests"],
+  "coveredLinesOnly": false,
+  "operators": [
+    "BinaryOperator",
+    "BooleanLiteral",
+    "NumberLiteral",
+    "NegationRemoval",
+    "ConditionForcing",
+    "NumberBoundary"
+  ],
+  "workers": 1,
+  "thresholds": { "high": 85, "low": 70, "break": 100 },
+  "reportPath": "reports/Get-FileLevelBranchDiff.mutation.json"
+}
